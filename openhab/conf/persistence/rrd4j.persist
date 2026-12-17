@@ -1,0 +1,10 @@
+Strategies {
+    everyMinute : "0 * * * * ?"
+}
+
+Items {
+    Smoke_Level, Events_Rate, Events_Min_1h, Events_Max_1h, Events_Avg_1h,
+    Smoke_Min_1h, Smoke_Max_1h, Smoke_Avg_1h, Events_Z, Car_Distance,
+    Door_Contact, Window1_Contact, Window2_Contact, Yard_Motion
+        : strategy = everyChange, everyMinute
+}

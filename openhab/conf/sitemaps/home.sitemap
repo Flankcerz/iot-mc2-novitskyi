@@ -1,0 +1,51 @@
+sitemap home label="Охоронна система" {
+    Frame label="Тривога" {
+        Text item=Alarm_Text icon="alarm" labelcolor=[Alarm_Active==ON="red"] valuecolor=[Alarm_Active==ON="red", Alarm_Active==OFF="green"]
+    }
+    Frame label="Режим" {
+        Selection item=Security_Mode_Req label="Змінити режим" mappings=[HOME="Вдома", ARMED="Охорона"]
+        Text item=Security_Mode
+    }
+    Frame label="Сенсори" {
+        Text item=Door_Contact
+        Text item=Window1_Contact
+        Text item=Window2_Contact
+        Text item=Yard_Motion
+        Text item=Smoke_Level
+    }
+    Frame label="Керування" {
+        Switch item=Siren_Power
+        Switch item=Door_Lock mappings=[LOCKED="Замкнути", UNLOCKED="Відімкнути"]
+        Switch item=Yard_Light
+        Switch item=Demo_Night_Mode
+    }
+    Frame label="Аномалії" {
+        Text item=Anomaly_Text icon="alarm" valuecolor=[Anomaly_Active==ON="red", Anomaly_Active==OFF="green"]
+        Text item=Events_Rate
+        Text item=Events_Z
+        Text item=Data_Quality
+        Text item=Rejected_Count
+        Text item=Analytics_Status
+    }
+    Frame label="Агрегати за годину" {
+        Text item=Events_Min_1h
+        Text item=Events_Max_1h
+        Text item=Events_Avg_1h
+        Text item=Smoke_Min_1h
+        Text item=Smoke_Max_1h
+        Text item=Smoke_Avg_1h
+    }
+    Frame label="Авто власника" {
+        Text item=Car_Status valuecolor=[Car_Status=="offline"="red", Car_Status=="online"="green"]
+        Text item=Car_In_Zone
+        Text item=Car_Distance
+        Mapview item=Car_Location height=8
+    }
+    Frame label="Графіки: сирі дані" {
+        Chart item=Smoke_Level period=h service="rrd4j" refresh=10000
+        Chart item=gRate period=h service="rrd4j" refresh=10000
+    }
+    Frame label="Графік: агреговані дані" {
+        Chart item=gAgg period=h service="rrd4j" refresh=10000 legend=true
+    }
+}

@@ -1,0 +1,43 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mc2-mosquitto
+    ports:
+      - "8883:8883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:ro
+      - ./certs:/mosquitto/certs:ro
+      - mosquitto_data:/mosquitto/data
+    restart: unless-stopped
+
+  openhab:
+    image: openhab/openhab:latest
+    container_name: mc2-openhab
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Europe/Kyiv
+      EXTRA_JAVA_OPTS: "-Djavax.net.ssl.trustStore=/certs/truststore.jks -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=JKS"
+    volumes:
+      - ./openhab/conf:/openhab/conf
+      - openhab_userdata:/openhab/userdata
+      - ./certs:/certs:ro
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
+  analytics:
+    build: ./analytics
+    container_name: mc2-analytics
+    environment:
+      TZ: Europe/Kyiv
+      MQTT_PASS_ANALYTICS: ${MQTT_PASS_ANALYTICS}
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
+volumes:
+  mosquitto_data:
+  openhab_userdata:

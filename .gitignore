@@ -1,0 +1,19 @@
+# Секрети
+.env
+certs/*.key
+certs/*.crt
+certs/*.pem
+certs/*.srl
+certs/*.csr
+mosquitto/config/passwd
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Дані openHAB
+openhab/userdata/
+openhab/conf/things/mqtt.things
+certs/*.jks
+openhab/conf/transform/pin.mapInstruktsiia_MK2.pdf

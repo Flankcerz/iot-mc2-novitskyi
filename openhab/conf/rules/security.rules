@@ -1,0 +1,157 @@
+var Timer entryTimer = null
+var Timer lightTimer = null
+// Геозона навколо умовної точки будинку; два радіуси, щоб GPS-шум на межі не смикав правило
+val homePoint = new PointType("50.45010,30.52340")
+val int ZONE_ENTER_M = 150
+val int ZONE_EXIT_M = 200
+val double SMOKE_ALARM = 2.0
+val double SMOKE_CLEAR = 0.5
+
+rule "Ініціалізація"
+when
+    System started
+then
+    Alarm_Active.postUpdate(OFF)
+    Fire_Alarm.postUpdate(OFF)
+    Alarm_Text.postUpdate("Все спокійно")
+    Demo_Night_Mode.postUpdate(OFF)
+end
+
+rule "Режим змінено"
+when
+    Item Security_Mode_Req changed
+then
+    Security_Mode.sendCommand(Security_Mode_Req.state.toString)
+    if (Security_Mode_Req.state.toString == "HOME") {
+        if (entryTimer !== null) {
+            entryTimer.cancel()
+            entryTimer = null
+        }
+        if (Fire_Alarm.state != ON) {
+            Siren_Power.sendCommand(OFF)
+            Alarm_Active.postUpdate(OFF)
+            Alarm_Text.postUpdate("Все спокійно")
+        }
+    }
+end
+
+// Правило 1: охорона, відкриття дверей/вікна, 30 с на PIN
+rule "Охорона: відкриття дверей або вікна"
+when
+    Item Door_Contact changed to OPEN or
+    Item Window1_Contact changed to OPEN or
+    Item Window2_Contact changed to OPEN
+then
+    if (Security_Mode.state.toString == "ARMED" && entryTimer === null) {
+        Alarm_Text.postUpdate("Відкрито при охороні: введіть PIN за 30 с")
+        entryTimer = createTimer(now.plusSeconds(30), [ |
+            entryTimer = null
+            if (Security_Mode.state.toString == "ARMED") {
+                Siren_Power.sendCommand(ON)
+                Alarm_Active.postUpdate(ON)
+                Alarm_Text.postUpdate("ТРИВОГА: PIN не введено")
+            }
+        ])
+    }
+end
+
+rule "Введення PIN"
+when
+    Item Keypad_Code received update
+then
+    val expected = transform("MAP", "pin.map", "hash")
+    if (Keypad_Code.state.toString == expected) {
+        if (entryTimer !== null) {
+            entryTimer.cancel()
+            entryTimer = null
+        }
+        Security_Mode_Req.sendCommand("HOME")
+    } else {
+        logWarn("security", "Хибний PIN")
+    }
+end
+
+// Правило 2: дим, сирена і відмикання замка за будь-якого режиму
+rule "Дим: евакуація"
+when
+    Item Smoke_Level received update
+then
+    if (Smoke_Level.state instanceof Number) {
+        val level = (Smoke_Level.state as Number).doubleValue
+        // значення поза фізичним діапазоном ігноруємо
+        if (level < 0 || level > 100) {
+            logWarn("security", "Некоректне значення диму: " + level)
+            return;
+        }
+        if (level > SMOKE_ALARM && Fire_Alarm.state != ON) {
+            Fire_Alarm.postUpdate(ON)
+            Siren_Power.sendCommand(ON)
+            Door_Lock.sendCommand("UNLOCKED")
+            Alarm_Active.postUpdate(ON)
+            Alarm_Text.postUpdate("ПОЖЕЖА: сирена, замок відімкнено")
+        } else if (level < SMOKE_CLEAR && Fire_Alarm.state == ON) {
+            Fire_Alarm.postUpdate(OFF)
+            Siren_Power.sendCommand(OFF)
+            Alarm_Active.postUpdate(OFF)
+            Alarm_Text.postUpdate("Все спокійно")
+        }
+    }
+end
+
+// Правило 3: рух на подвір'ї з 22:00 до 06:00, світло на 2 хв
+rule "Рух на подвір'ї вночі"
+when
+    Item Yard_Motion changed to ON
+then
+    val h = now.getHour
+    if (h >= 22 || h < 6 || Demo_Night_Mode.state == ON) {
+        Yard_Light.sendCommand(ON)
+        if (lightTimer !== null) {
+            lightTimer.cancel()
+        }
+        lightTimer = createTimer(now.plusMinutes(2), [ |
+            Yard_Light.sendCommand(OFF)
+            lightTimer = null
+        ])
+    }
+end
+
+// Правило 4: геозона авто власника
+rule "Геозона: авто власника"
+when
+    Item Car_Location received update
+then
+    if (!(Car_Location.state instanceof PointType)) return;
+    val dist = (Car_Location.state as PointType).distanceFrom(homePoint).intValue
+    Car_Distance.postUpdate(dist)
+
+    if (Car_In_Zone.state != ON && dist <= ZONE_ENTER_M) {
+        val firstFix = (Car_In_Zone.state == NULL)
+        Car_In_Zone.postUpdate(ON)
+        if (!firstFix) {
+            // В'їзд: лише світло. Охорону GPS не знімає, бо координати можна підробити
+            Yard_Light.sendCommand(ON)
+            if (lightTimer !== null) lightTimer.cancel()
+            lightTimer = createTimer(now.plusMinutes(2), [ |
+                Yard_Light.sendCommand(OFF)
+                lightTimer = null
+            ])
+            sendBroadcastNotification("Авто в'їхало в зону: світло на подвір'ї увімкнено")
+        }
+    } else if (Car_In_Zone.state != OFF && dist >= ZONE_EXIT_M) {
+        val firstFix = (Car_In_Zone.state == NULL)
+        Car_In_Zone.postUpdate(OFF)
+        if (!firstFix) {
+            Security_Mode_Req.sendCommand("ARMED")
+            sendBroadcastNotification("Авто виїхало із зони: увімкнено режим Охорона")
+        }
+    }
+end
+
+rule "Аномалія: сповіщення"
+when
+    Item Anomaly_Active changed to ON
+then
+    logWarn("security", Anomaly_Text.state.toString)
+    sendBroadcastNotification(Anomaly_Text.state.toString)
+end

@@ -1,0 +1,47 @@
+// Сенсори
+Contact Door_Contact    "Двері [%s]"               { channel="mqtt:topic:home:door:state" }
+Contact Window1_Contact "Вікно 1 [%s]"             { channel="mqtt:topic:home:window1:state" }
+Contact Window2_Contact "Вікно 2 [%s]"             { channel="mqtt:topic:home:window2:state" }
+Switch  Yard_Motion     "Рух на подвір'ї [%s]"     { channel="mqtt:topic:home:motion:state" }
+Number  Smoke_Level     "Задимленість [%.2f %%/м]" { channel="mqtt:topic:home:smoke:level" }
+String  Keypad_Code     "Код клавіатури (хеш)"     { channel="mqtt:topic:home:keypad:code" }
+
+// Актуатори
+Switch  Siren_Power     "Сирена"                   { channel="mqtt:topic:home:siren:power" }
+String  Door_Lock       "Замок [%s]"               { channel="mqtt:topic:home:lock:state" }
+Switch  Yard_Light      "Світло подвір'я"          { channel="mqtt:topic:home:yardlight:power" }
+
+// Режим охорони
+String  Security_Mode_Req "Запит режиму [%s]"      { channel="mqtt:topic:home:mode:request" }
+String  Security_Mode     "Режим охорони [%s]"     { channel="mqtt:topic:home:mode:state" }
+
+// Службові (без каналів)
+Switch  Alarm_Active    "Тривога"
+String  Alarm_Text      "Стан [%s]"
+Switch  Fire_Alarm      "Пожежна тривога"
+Switch  Demo_Night_Mode "Нічний режим для демо" { channel="mqtt:topic:home:analytics:night" }
+
+// Групи для графіків
+Group gRate  "Частота спрацювань"
+Group gAgg   "Агрегати частоти за годину"
+
+// Аналітика
+Number  Events_Rate        "Спрацювань за хвилину [%d]" (gRate) { channel="mqtt:topic:home:analytics:rate" }
+Number  Events_Min_1h      "Частота: мін. за годину [%.2f]" (gAgg) { channel="mqtt:topic:home:analytics:rate_min" }
+Number  Events_Max_1h      "Частота: макс. за годину [%.2f]" (gAgg) { channel="mqtt:topic:home:analytics:rate_max" }
+Number  Events_Avg_1h      "Частота: середнє за годину [%.2f]" (gAgg) { channel="mqtt:topic:home:analytics:rate_avg" }
+Number  Smoke_Min_1h       "Дим: мін. за годину [%.2f]" { channel="mqtt:topic:home:analytics:smoke_min" }
+Number  Smoke_Max_1h       "Дим: макс. за годину [%.2f]" { channel="mqtt:topic:home:analytics:smoke_max" }
+Number  Smoke_Avg_1h       "Дим: середнє за годину [%.2f]" { channel="mqtt:topic:home:analytics:smoke_avg" }
+Number  Events_Z           "z-score [%.2f]" { channel="mqtt:topic:home:analytics:z" }
+Number  Rejected_Count     "Відкинуто значень [%d]" { channel="mqtt:topic:home:analytics:rejected" }
+String  Data_Quality       "Якість даних [%s]" { channel="mqtt:topic:home:analytics:data_quality" }
+Switch  Anomaly_Active     "Аномалія" { channel="mqtt:topic:home:analytics:anomaly" }
+String  Anomaly_Text       "[%s]" { channel="mqtt:topic:home:analytics:anomaly_text" }
+String  Analytics_Status   "Сервіс аналітики [%s]" { channel="mqtt:topic:home:analytics:status" }
+
+// Мобільний об'єкт
+Location Car_Location       "Авто власника" { channel="mqtt:topic:home:car:position" }
+String  Car_Status         "Трекер [%s]" { channel="mqtt:topic:home:car:status" }
+Number  Car_Distance       "Відстань від будинку [%d м]"
+Switch  Car_In_Zone        "Авто в зоні будинку [%s]"
