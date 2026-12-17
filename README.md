@@ -1,6 +1,6 @@
 # Охоронна система приватного будинку: дані, інтеграція, продукт (МК2, варіант 3)
 
-**Відеодемонстрація:** 
+**Відеодемонстрація:** https://drive.google.com/file/d/1msscjcJuZtUvn2tJHL71Wbmzrki7ftPl/view?usp=sharing
 
 Новіцький Віталій Володимирович, ІК-42, «Технології IoT та SMART-технології».
 Розвиток системи з МК1: https://github.com/Flankcerz/iot-mc2-novitskyi
